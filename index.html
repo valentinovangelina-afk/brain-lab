@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brain Lab">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1020" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Brain Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a study habit, used daily on a phone
+   IDEA a lab notebook for one person's brain: a 30-day log grid, then one clear task at a time
+   PICTURE the 30-day grid: each day a cell, sleep blocks as colour fields, done days filled with ink
+   COLOUR white ground, fountain-pen ink blue leads, lilac for protected-sleep nights, vermilion marks today and actions
+   TYPE Schibsted Grotesk 800 for titles + Schibsted Grotesk 400/500 for text
+   LAYOUT one centred column (max 720px): title, grid, today's task list; each task opens full-width in place */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1020);--ink:light-dark(#121326,#eceefe);--soft:light-dark(#5a5d78,#a7aac8);--line:light-dark(#dcdff0,#2a2d4a);--panel:light-dark(#f4f5fd,#181a33);--blue:light-dark(#1f3bd1,#7f93ff);--blueink:light-dark(#ffffff,#0f1020);--lilac:light-dark(#dcd6ff,#3a3470);--red:light-dark(#e8401c,#ff7a57);--ok:light-dark(#127a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:720px;margin:0 auto;padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(32px,7vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 6px}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;font-weight:800;margin:28px 0 10px}
+p{margin:0 0 12px}
+.sub{color:var(--soft);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:18px 0 8px}
+.cell{aspect-ratio:1;border-radius:6px;border:1.5px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:4px 5px;font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
+.cell b{font-weight:700}
+.cell i{font-style:normal;color:var(--soft);font-size:11px}
+.cell.P{background:var(--lilac);border-color:var(--lilac)}
+.cell.R{background:repeating-linear-gradient(135deg,var(--panel) 0 4px,transparent 4px 8px)}
+.cell.done{background:var(--blue);border-color:var(--blue);color:var(--blueink)}
+.cell.done i{color:var(--blueink);opacity:.8}
+.cell.today{outline:3px solid var(--red);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);margin-bottom:20px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--k);border:1px solid var(--line)}
+.tasks{display:grid;gap:10px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer}
+.task:hover{border-color:var(--blue)}
+.task[disabled]{opacity:.5;cursor:default}
+.task .n{width:30px;height:30px;border-radius:50%;border:2px solid var(--blue);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--blue)}
+.task.ok .n{background:var(--ok);border-color:var(--ok);color:var(--blueink)}
+.task small{display:block;color:var(--soft);font-size:14px}
+.task .go{color:var(--blue);font-weight:700;white-space:nowrap}
+.note{background:var(--panel);border-left:4px solid var(--lilac);border-radius:8px;padding:12px 14px;margin:18px 0;font-size:15px}
+.note.warn{border-left-color:var(--red)}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;background:var(--panel)}
+.big{font-size:clamp(24px,6vw,34px);font-weight:800;line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ans{font-size:20px;font-weight:500;color:var(--blue);margin-top:10px;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--blue);border:1.5px solid var(--blue);border-radius:999px;padding:2px 10px;margin-bottom:12px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:4px 0 14px}
+.bar>div{height:100%;background:var(--blue);width:0}
+label{display:block;font-weight:500;margin:14px 0 6px}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.pick{display:flex;gap:6px;flex-wrap:wrap}
+.pick button{min-width:44px;min-height:44px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--blue);color:var(--blueink);border:0;border-radius:10px;padding:12px 18px;font-weight:700;min-height:44px}
+.btn.alt{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}
+.btn:disabled{opacity:.5;cursor:default}
+.pick button{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;font-weight:700}
+.pick button.on{background:var(--blue);color:var(--blueink);border-color:var(--blue)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.back{background:none;border:0;color:var(--blue);font-weight:700;padding:0;margin-bottom:12px;min-height:44px}
+.pvt{height:min(56vh,420px);border-radius:16px;background:var(--panel);border:1.5px solid var(--line);display:grid;place-items:center;font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;user-select:none;touch-action:manipulation;color:var(--red)}
+.keyrow{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;text-align:center;margin:10px 0 16px}
+.keyrow div{border:1.5px solid var(--line);border-radius:8px;padding:6px 0;font-size:20px;line-height:1.2}
+.keyrow div b{display:block;font-size:15px}
+.sym{font-size:72px;text-align:center;line-height:1.2;margin:8px 0 14px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{min-height:56px;font-size:22px;font-weight:700;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0}
+.good{color:var(--ok);font-weight:700}.bad{color:var(--red);font-weight:700}
+.foot{color:var(--soft);font-size:13px;margin-top:32px}
+@media(max-width:600px){.grid{gap:4px}.cell{padding:3px;font-size:12px;border-radius:5px}.cell i{font-size:10px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.bar>div{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><h1>Brain Lab</h1><p class="sub">Loading your notebook…</p></div>
+<script>
+{
+const app = document.getElementById('app');
+function h(t, p, ...kids) {
+  const e = document.createElement(t);
+  for (const [a, v] of Object.entries(p || {})) {
+    if (a === 'on') for (const [ev, f] of Object.entries(v)) e.addEventListener(ev, f);
+    else if (a === 'class') e.className = v;
+    else if (a === 'value') e.value = v;
+    else if (v !== false && v != null) e.setAttribute(a, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : String(k));
+  return e;
+}
+const TECH = {A: 'Reread', B: 'Test yourself', C: 'Test yourself + extra'};
+const LAST_LEARN = 29, TOTAL = 30, RUNIN = 6;
+const WIN = {morning: 'morning (before 12)', afternoon: 'afternoon (12–5pm)', evening: 'evening (after 5pm)'};
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const today = () => ymd(new Date());
+const diffDays = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5);
+const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const winOf = hr => hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening';
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const pct = x => x == null ? '–' : Math.round(x * 100) + '%';
+
+let db = null, sample = null, cfg = null, items = {}, days = {}, french = [];
+const dayNum = () => cfg ? diffDays(cfg.startDate, today()) + 1 : 0;
+const day = d => (days[d] ||= {day: d});
+
+// one write at a time per document
+const queues = {};
+function save(path, body) {
+  const q = (queues[path] || Promise.resolve()).then(() => db.doc(path).set(JSON.parse(JSON.stringify(body))));
+  queues[path] = q.catch(() => {});
+  return q.catch(e => { flash('Could not save (' + (e && e.code || 'error') + '). Check your connection and try again.'); throw e; });
+}
+const saveDay = d => save('days/d' + pad2(d), day(d));
+let flashEl = null;
+function flash(msg) { if (flashEl) flashEl.textContent = msg; }
+
+// ---------- matching ----------
+const normFr = s => String(s || '').toLowerCase().replace(/[’']/g, "'").replace(/[.,!?;:«»"]/g, '').replace(/\s+/g, ' ').trim();
+
+// ---------- seeded shuffle ----------
+function rng(seed) { let s = seed % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function shuffle(a, r) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function buildSchedule(seed) {
+  const r = rng(seed), byId = (x, y) => x.id < y.id ? -1 : 1, all = Object.values(items);
+  const words = all.filter(i => i.type === 'word').sort(byId);
+  const kcl = all.filter(i => i.type === 'idea' && i.id.startsWith('kcl')).sort(byId);
+  const re = all.filter(i => i.type === 'idea' && !i.id.startsWith('kcl')).sort(byId);
+  const ideas = []; for (let i = 0; i < Math.max(kcl.length, re.length); i++) { if (kcl[i]) ideas.push(kcl[i]); if (re[i]) ideas.push(re[i]); }
+  const wDays = [], iDays = []; for (let d = 1; d <= LAST_LEARN; d++) (d % 2 ? wDays : iDays).push(d);
+  const perW = Math.min(10, Math.floor(words.length / wDays.length)), perI = Math.min(10, Math.floor(ideas.length / iDays.length));
+  const sched = {};
+  const assign = (list, pool, per, kind) => list.forEach((d, k) => {
+    const its = pool.slice(k * per, (k + 1) * per);
+    const techs = shuffle(its.map((_, j) => 'ABC'[(j + k) % 3]), r);
+    const order = shuffle(its.map((it, j) => ({id: it.id, tech: techs[j]})), r);
+    const retest = ['A', 'B', 'C'].map(t => order.find(o => o.tech === t)?.id).filter(Boolean);
+    sched[d] = {kind, items: order, retest};
+  });
+  assign(wDays, words, perW, 'word'); assign(iDays, ideas, perI, 'idea');
+  sched[TOTAL] = {kind: 'final', items: [], retest: []};
+  const labels = [0, 1, 2].flatMap(() => shuffle(['P', 'N'], r)), sizes = [4, 4, 4, 4, 4, 3];
+  let d = RUNIN + 1; labels.forEach((l, b) => { for (let k = 0; k < sizes[b]; k++, d++) sched[d].sleep = l; });
+  const wins = shuffle(Array.from({length: TOTAL}, (_, i) => ['morning', 'afternoon', 'evening'][i % 3]), r);
+  for (let x = 1; x <= TOTAL; x++) sched[x].win = wins[x - 1];
+  return sched;
+}
+
+// ---------- recall bookkeeping ----------
+function testedSet(kind) { const s = new Set(); for (const dd of Object.values(days)) for (const x of dd.recall?.results || []) if (x.kind === kind) s.add(x.learnedDay + ':' + x.id); return s; }
+function pendingRecall(d) {
+  const out = [], t24 = testedSet('24h'), t7 = testedSet('7d');
+  let p = 0; for (let x = d - 1; x >= 1; x--) if (days[x]?.learn) { p = x; break; }
+  if (p) for (const it of days[p].learn.items) if (!t24.has(p + ':' + it.id)) out.push({id: it.id, tech: it.tech, learnedDay: p, kind: '24h'});
+  const q = d - 7;
+  if (q >= 1 && days[q]?.learn) for (const id of cfg.schedule[q].retest) { const it = days[q].learn.items.find(i => i.id === id); if (it && !t7.has(q + ':' + id)) out.push({id, tech: it.tech, learnedDay: q, kind: '7d'}); }
+  return out;
+}
+
+// ---------- screens ----------
+function page(...kids) { app.replaceChildren(...kids); window.scrollTo(0, 0); }
+const backBtn = () => h('button', {class: 'back', on: {click: home}}, '← Today');
+function flashLine() { flashEl = h('p', {class: 'bad', role: 'status'}); return flashEl; }
+
+function home() {
+  const d = dayNum();
+  if (!cfg) return setup();
+  if (d < 1) return page(h('h1', {}, 'Brain Lab'), h('p', {class: 'sub'}, 'Your experiment starts on ' + cfg.startDate + '.'));
+  const s = cfg.schedule[Math.min(d, TOTAL)] || {}, dd = days[d] || {};
+  const phase = d > TOTAL ? 'Experiment finished' : d === TOTAL ? 'Day 30: final tests' : d <= RUNIN ? 'Warm-up (doesn’t count)' : 'Experiment';
+  const grid = h('div', {class: 'grid', role: 'img', 'aria-label': '30-day progress grid'});
+  for (let x = 1; x <= TOTAL; x++) {
+    const sc = cfg.schedule[x], ddx = days[x], doneX = ddx && (x === TOTAL ? ddx.recall : ddx.learn);
+    grid.append(h('div', {class: 'cell ' + (x <= RUNIN ? 'R ' : sc.sleep === 'P' ? 'P ' : '') + (doneX ? 'done ' : '') + (x === d ? 'today' : '')}, h('b', {}, x), h('i', {}, sc.kind === 'word' ? 'RU' : sc.kind === 'idea' ? 'IDEA' : 'END')));
+  }
+  const legend = h('div', {class: 'legend'}, h('span', {style: '--k:transparent'}, 'Warm-up: striped'), h('span', {style: '--k:var(--lilac)'}, 'Protected sleep the night before'), h('span', {style: '--k:var(--blue)'}, 'Done'));
+  if (d > TOTAL) return page(h('h1', {}, 'Brain Lab'), h('p', {class: 'sub'}, phase), grid, legend, h('div', {class: 'note'}, 'All 30 days are done. Make a backup in Settings, upload the file to a Claude chat and ask for your full Brain Lab report.'), h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: stats}}, 'See my results')));
+  const pend = pendingRecall(d), canLearn = d <= LAST_LEARN && !dd.learn;
+  const task = (n, title, sub, ok, fn, disabled) => h('button', {class: 'task' + (ok ? ' ok' : ''), disabled: disabled || false, on: {click: fn}}, h('span', {class: 'n'}, ok ? '✓' : n), h('span', {}, title, h('small', {}, sub)), h('span', {class: 'go'}, ok ? 'Done' : 'Start →'));
+  const kindName = s.kind === 'word' ? '10 Russian words' : s.kind === 'idea' ? '10 concept cards (KCL + real estate)' : '';
+  const tonight = cfg.schedule[d + 1]?.sleep;
+  const sleepNote = tonight === 'P' ? 'Tonight is a protected night: in bed by ' + cfg.bedtime + ', aim for at least 7.5 hours, no screens for the last 30 minutes.' : tonight === 'N' ? 'Tonight is a normal night: sleep however you usually would.' : d < RUNIN ? 'Sleep as usual during the warm-up.' : '';
+  page(
+    h('h1', {}, 'Day ' + d + ' of 30'),
+    h('p', {class: 'sub'}, phase + (s.kind && s.kind !== 'final' ? ' · ' + (s.kind === 'word' ? 'Russian word day' : 'Idea day') : '')),
+    grid, legend,
+    h('div', {class: 'tasks'},
+      task(1, 'Check-in', 'Sleep, caffeine, food, mood · 45 s', dd.checkin, checkin),
+      task(2, 'Memory test', pend.length ? pend.length + ' items from earlier · 2 min' : dd.recall ? 'Done for today' : 'Nothing to test today', dd.recall, recall, !pend.length && !dd.recall),
+      d <= LAST_LEARN ? task(3, 'Learn', kindName + ' · 5 min' + (pend.length && !dd.recall ? ' · do the memory test first' : ''), dd.learn, learn, !canLearn || (pend.length && !dd.recall)) : null,
+      task(d <= LAST_LEARN ? 4 : 3, 'French', 'Write 3 sentences, fix your mistakes · 3 min', dd.french, frenchTask),
+      task(d <= LAST_LEARN ? 5 : 4, 'Alertness check', 'Best done in the ' + WIN[s.win] + ' · 3 min', dd.alert, alertness)
+    ),
+    sleepNote ? h('div', {class: 'note'}, sleepNote) : null,
+    (!keyGet() ? h('div', {class: 'note warn'}, 'Add your Claude API key in Settings so Claude can mark your answers and correct your French.') : backupDue() ? h('div', {class: 'note warn'}, 'It’s been a week since your last backup. Make one in Settings.') : null),
+    h('div', {class: 'actions'}, h('button', {class: 'btn alt', on: {click: stats}}, 'My results so far'), h('button', {class: 'btn alt', on: {click: settings}}, 'Settings')),
+    h('p', {class: 'foot'}, 'Do tasks 1–4 at the same time every evening. Your data stays on this phone.')
+  );
+}
+
+function setup() {
+  const n = Object.keys(items).length;
+  if (!n) return page(h('h1', {}, 'Brain Lab'), h('div', {class: 'note'}, 'Your study cards couldn’t be loaded. Check your internet connection and reopen the app.'));
+  let rating = 0, belief = '';
+  const rate = h('div', {class: 'pick'}), bel = h('div', {class: 'pick'});
+  for (let i = 1; i <= 10; i++) rate.append(h('button', {type: 'button', on: {click: e => { rating = i; [...rate.children].forEach(b => b.classList.toggle('on', b === e.currentTarget)); }}}, i));
+  for (const [k, v] of Object.entries(TECH)) bel.append(h('button', {type: 'button', on: {click: e => { belief = k; [...bel.children].forEach(b => b.classList.toggle('on', b === e.currentTarget)); }}}, v));
+  const bed = h('input', {type: 'time', id: 'bed', value: '23:00'});
+  const go = h('button', {class: 'btn', on: {click: async () => {
+    if (!rating || !belief) return flash('Answer both questions first.');
+    go.disabled = true;
+    const seed = Date.now() % 2147483646 + 1;
+    cfg = {startDate: today(), selfRating: rating, belief, bedtime: bed.value || '23:00', seed, schedule: buildSchedule(seed), createdAt: new Date().toISOString()};
+    try { await save('app/config', cfg); home(); } catch { cfg = null; go.disabled = false; }
+  }}}, 'Start day 1 today');
+  page(h('h1', {}, 'Brain Lab'), h('p', {class: 'sub'}, '30 days, about 14 minutes a day. Three quick questions before day 1.'),
+    h('label', {}, 'How good is your memory, from 1 (terrible) to 10 (excellent)?'), rate,
+    h('label', {}, 'Which technique do you think will work best for you?'), bel,
+    h('label', {for: 'bed'}, 'On protected-sleep nights, what bedtime will you aim for?'), bed,
+    h('div', {class: 'note'}, n + ' study cards ready. Today becomes day 1, and the plan for all 30 days is fixed in advance.'),
+    flashLine(), h('div', {class: 'actions'}, go));
+}
+
+function checkin() {
+  const d = dayNum(), c = day(d).checkin || {};
+  const f = (id, label, el) => h('div', {}, h('label', {for: id}, label), el);
+  const scale = (key, label) => { const box = h('div', {class: 'pick'}); for (let i = 1; i <= 5; i++) box.append(h('button', {type: 'button', class: c[key] === i ? 'on' : '', on: {click: e => { c[key] = i; [...box.children].forEach(b => b.classList.toggle('on', b === e.currentTarget)); }}}, i)); return h('div', {}, h('label', {}, label), box); };
+  const choice = (key, label, opts) => { const box = h('div', {class: 'pick'}); for (const o of opts) box.append(h('button', {type: 'button', class: c[key] === o ? 'on' : '', on: {click: e => { c[key] = o; [...box.children].forEach(b => b.classList.toggle('on', b === e.currentTarget)); }}}, o)); return h('div', {}, h('label', {}, label), box); };
+  const bed = h('input', {type: 'time', id: 'bt', value: c.bed || ''}), wake = h('input', {type: 'time', id: 'wt', value: c.wake || ''});
+  const cups = h('input', {type: 'number', id: 'cups', min: 0, max: 15, inputmode: 'numeric', value: c.cups ?? ''}), lastCaf = h('input', {type: 'time', id: 'lc', value: c.lastCaffeine || ''});
+  const note = h('textarea', {id: 'nt', placeholder: 'Anything unusual? (optional)'}); note.value = c.note || '';
+  page(backBtn(), h('h1', {}, 'Check-in'), h('p', {class: 'sub'}, 'About last night and today.'),
+    h('div', {class: 'row'}, f('bt', 'Went to sleep at', bed), f('wt', 'Woke up at', wake)),
+    scale('quality', 'Sleep quality (1 bad – 5 great)'),
+    h('div', {class: 'row'}, f('cups', 'Coffee/caffeine drinks today', cups), f('lc', 'Last one at', lastCaf)),
+    choice('alcohol', 'Alcohol last night?', ['No', 'A little', 'A lot']),
+    choice('meal', 'Eaten in the last 2 hours?', ['Nothing', 'Light', 'Heavy']),
+    scale('mood', 'Mood (1 low – 5 great)'), scale('stress', 'Stress (1 calm – 5 very stressed)'),
+    f('nt', 'Note', note), flashLine(),
+    h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: async () => {
+      if (!bed.value || !wake.value || !c.quality) return flash('Sleep times and quality are needed.');
+      const [bh, bm] = bed.value.split(':').map(Number), [wh, wm] = wake.value.split(':').map(Number);
+      let mins = (wh * 60 + wm) - (bh * 60 + bm); if (mins <= 0) mins += 1440;
+      Object.assign(c, {bed: bed.value, wake: wake.value, sleepHours: Math.round(mins / 6) / 10, cups: cups.value === '' ? 0 : Number(cups.value), lastCaffeine: lastCaf.value || null, note: note.value.trim(), at: new Date().toISOString()});
+      day(d).checkin = c; try { await saveDay(d); home(); } catch {}
+    }}}, 'Save check-in')));
+}
+
+// ---------- learning ----------
+const MAX_ITEM = 60000;
+function learn() {
+  const d = dayNum(), sc = cfg.schedule[d], isW = sc.kind === 'word';
+  const list = sc.items.map(o => ({...o})).filter(o => items[o.id]);
+  page(backBtn(), h('h1', {}, 'Learn'), h('p', {class: 'sub'}, list.length + ' ' + (isW ? 'Russian words' : 'concept cards') + '. Each card tells you how to study it. Move on when you’re ready; a card closes by itself after a minute.'),
+    h('div', {class: 'card'}, h('p', {}, h('b', {}, 'Reread: '), 'read it a few times.'), h('p', {}, h('b', {}, 'Test yourself: '), 'look, hide it, say it ' + (isW ? 'out loud' : 'in your own words') + ', then check.'), h('p', {}, h('b', {}, 'Test yourself + extra: '), isW ? 'write a quick image or sound link first (in any language), then test yourself.' : 'explain why it matters in a few words first, then test yourself.')),
+    h('p', {}, 'No Russian typing needed. If you already knew a card before today, tick “I already knew this”.'),
+    h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: () => runItem(d, list, 0)}}, 'Start (about 5 min)')));
+}
+function runItem(d, list, k) {
+  if (k >= list.length) return predict(d, list);
+  const o = list[k], it = items[o.id], isW = it.type === 'word', t0 = Date.now();
+  Object.assign(o, {tries: 0, got: null, extra: '', knew: false});
+  const answer = h('div', {class: 'ans'}, isW ? (it.stressed || it.answer) : it.answer);
+  const ff = isW && it.falseFriend ? h('p', {class: 'sub'}, 'Careful, Bulgarian look-alike: ' + it.falseFriend) : null;
+  const fill = h('div'), zone = h('div');
+  const knew = h('input', {type: 'checkbox', id: 'knew', style: 'width:auto;margin-right:8px', on: {change: e => { o.knew = e.target.checked; }}});
+  page(h('p', {class: 'sub'}, 'Card ' + (k + 1) + ' of ' + list.length), h('div', {class: 'bar'}, fill),
+    h('div', {class: 'card'}, h('span', {class: 'tag'}, TECH[o.tech]), h('div', {class: 'big'}, it.prompt), answer, ff, zone),
+    h('label', {for: 'knew', style: 'font-weight:400'}, knew, 'I already knew this'));
+  let done = false;
+  const next = () => {
+    if (done) return; done = true; clearInterval(tick); o.ms = Date.now() - t0;
+    const ta = zone.querySelector('textarea'); if (ta) o.extra = ta.value.trim();
+    runItem(d, list, k + 1);
+  };
+  const show = v => { answer.hidden = !v; if (ff) ff.hidden = !v; };
+  const row = (...b) => h('div', {class: 'actions'}, ...b);
+  const btn = (label, fn, alt) => h('button', {class: 'btn' + (alt ? ' alt' : ''), on: {click: fn}}, label);
+  const test = () => {
+    show(false); o.tries++;
+    zone.replaceChildren(h('p', {class: 'sub', style: 'margin-top:12px'}, isW ? 'Say the Russian word out loud, then check.' : 'Say the answer in your own words, then check.'), row(btn('Show answer', reveal)));
+  };
+  const reveal = () => {
+    show(true);
+    zone.replaceChildren(h('p', {class: 'sub', style: 'margin-top:12px'}, 'Did you get it?'), row(btn('Got it → next', () => { o.got = true; next(); }), btn('Not yet', () => {
+      o.got = false; zone.replaceChildren(h('p', {class: 'sub', style: 'margin-top:12px'}, 'Look at it again, then test yourself once more.'), row(btn('Hide and test me', test), btn('Next card', next, true)));
+    }, true)));
+  };
+  if (o.tech === 'A') zone.replaceChildren(h('p', {class: 'sub', style: 'margin-top:12px'}, 'Read it a few times, then move on.'), row(btn('Next card →', next)));
+  else if (o.tech === 'B') zone.replaceChildren(h('p', {class: 'sub', style: 'margin-top:12px'}, 'Study it, then hide it and test yourself.'), row(btn('Hide and test me', test)));
+  else zone.replaceChildren(h('label', {for: 'ex'}, isW ? 'Quick image or sound link' : 'Why does it matter? A few words'), h('textarea', {id: 'ex', style: 'min-height:64px', placeholder: isW ? 'e.g. ждать sounds like “jet”: waiting for a jet' : 'In my own words…'}), row(btn('Hide and test me', () => { o.extra = zone.querySelector('textarea').value.trim(); test(); })));
+  const tick = setInterval(() => { const el = Date.now() - t0; fill.style.width = Math.min(100, el / MAX_ITEM * 100) + '%'; if (el >= MAX_ITEM) next(); }, 250);
+}
+function predict(d, list) {
+  const counts = {A: 0, B: 0, C: 0}; list.forEach(o => counts[o.tech]++);
+  const pred = {};
+  const rows = ['A', 'B', 'C'].map(t => { const box = h('div', {class: 'pick'}); for (let i = 0; i <= counts[t]; i++) box.append(h('button', {type: 'button', on: {click: e => { pred[t] = i; [...box.children].forEach(b => b.classList.toggle('on', b === e.currentTarget)); }}}, i)); return h('div', {}, h('label', {}, TECH[t] + ': how many of ' + counts[t] + ' will you remember tomorrow?'), box); });
+  page(h('h1', {}, 'Predict'), h('p', {class: 'sub'}, 'A quick guess. This measures how well you judge your own memory.'), ...rows, flashLine(),
+    h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: async () => {
+      if (Object.keys(pred).length < 3) return flash('Pick a number for each.');
+      day(d).learn = {at: new Date().toISOString(), kind: cfg.schedule[d].kind, items: list.map(o => ({id: o.id, tech: o.tech, knew: o.knew, tries: o.tries, got: o.got, extra: o.extra, ms: o.ms})), predict: pred};
+      try { await saveDay(d); home(); } catch {}
+    }}}, 'Save today’s learning')));
+}
+
+// ---------- recall ----------
+function recall() {
+  const d = dayNum(), list = pendingRecall(d).filter(r => items[r.id]);
+  if (!list.length) return home();
+  const answers = [];
+  const step = k => {
+    if (k >= list.length) return grade(d, list, answers);
+    const it = items[list[k].id], isW = it.type === 'word';
+    const head = h('p', {class: 'sub'}, 'Question ' + (k + 1) + ' of ' + list.length + (list[k].kind === '7d' ? ' · from a week ago' : ''));
+    if (isW) {
+      const zone = h('div', {class: 'actions'});
+      const mark = s => { answers[k] = {score: s}; step(k + 1); };
+      const ans = h('div', {class: 'ans', hidden: true}, it.stressed || it.answer);
+      zone.append(h('button', {class: 'btn', on: {click: () => { ans.hidden = false; zone.replaceChildren(...[['Got it', 1], ['Almost', 0.5], ['Missed', 0]].map(([l, s]) => h('button', {class: 'btn' + (s < 1 ? ' alt' : ''), on: {click: () => mark(s)}}, l))); }}}, 'Show answer'));
+      return page(head, h('div', {class: 'card'}, h('span', {class: 'tag'}, 'Say it in Russian'), h('div', {class: 'big'}, it.prompt), ans), h('p', {class: 'sub'}, 'Say the word out loud before you look. Be honest: “Almost” means a small slip in the word or stress.'), zone);
+    }
+    const inp = h('textarea', {placeholder: 'A few key words is enough', autocomplete: 'off', style: 'min-height:70px'});
+    const next = () => { answers[k] = {text: inp.value.trim()}; step(k + 1); };
+    page(head, h('div', {class: 'card'}, h('span', {class: 'tag'}, 'Concept'), h('div', {class: 'big'}, it.prompt), h('div', {style: 'margin-top:16px'}, inp)),
+      h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: next}}, k + 1 < list.length ? 'Next' : 'Finish'), h('button', {class: 'btn alt', on: {click: () => { inp.value = ''; next(); }}}, 'I don’t know')));
+    inp.focus();
+  };
+  page(backBtn(), h('h1', {}, 'Memory test'), h('p', {class: 'sub'}, list.length + ' items you learned earlier. Russian words: say them, then check. Concepts: type a few key words.'), h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: () => step(0)}}, 'Start')));
+}
+async function grade(d, list, answers) {
+  const results = list.map((r, k) => ({...r, answer: answers[k]?.text || '', score: items[r.id].type === 'word' ? answers[k]?.score ?? 0 : null}));
+  const ideaIdx = results.map((r, k) => r.score == null ? k : -1).filter(k => k >= 0);
+  const finish = async how => {
+    const learnedAt = r => days[r.learnedDay]?.learn?.at;
+    results.forEach(r => { const la = learnedAt(r); r.delayH = la ? Math.round((Date.now() - Date.parse(la)) / 36e5 * 10) / 10 : null; });
+    day(d).recall = {at: new Date().toISOString(), graded: how, results};
+    try { await saveDay(d); showResults(results); } catch {}
+  };
+  if (!ideaIdx.length) return finish('auto');
+  const status = h('p', {class: 'sub'}, 'Claude is marking your concept answers…');
+  page(h('h1', {}, 'Marking'), status);
+  const blanks = ideaIdx.filter(k => !results[k].answer); blanks.forEach(k => { results[k].score = 0; results[k].why = 'No answer'; });
+  const toGrade = ideaIdx.filter(k => results[k].answer);
+  if (!toGrade.length) return finish('auto');
+  try {
+    if (!sample) throw {code: 'not_granted'};
+    const payload = toGrade.map((k, i) => ({i, question: items[results[k].id].prompt, modelAnswer: items[results[k].id].answer, keyPoints: items[results[k].id].keyPoints || [], studentAnswer: results[k].answer}));
+    const out = await sample.json('You are marking a student\'s memory test. For each item compare the student answer with the model answer and key points. Score 1 if the core idea is right (wording can differ, small omissions are fine), 0.5 if partly right or a key point is missing, 0 if wrong or empty. Ignore spelling. Reply with only a JSON array like [{"i":0,"score":1,"why":"short reason"}].\n\nItems:\n' + JSON.stringify(payload));
+    for (const g of Array.isArray(out) ? out : []) { const k = toGrade[Number(g.i)]; if (k != null && [0, 0.5, 1].includes(Number(g.score))) { results[k].score = Number(g.score); results[k].why = String(g.why || ''); } }
+    if (toGrade.some(k => results[k].score == null)) throw {code: 'incomplete'};
+    finish('claude');
+  } catch (e) { selfGrade(results, toGrade.filter(k => results[k].score == null), finish); }
+}
+function selfGrade(results, ks, finish) {
+  const step = j => {
+    if (j >= ks.length) return finish('self');
+    const r = results[ks[j]], it = items[r.id];
+    const b = (lab, s) => h('button', {class: 'btn' + (s < 1 ? ' alt' : ''), on: {click: () => { r.score = s; step(j + 1); }}}, lab);
+    page(h('h1', {}, 'Mark it yourself'), h('p', {class: 'sub'}, 'Claude couldn’t mark this one, so be honest.'),
+      h('div', {class: 'card'}, h('div', {class: 'big'}, it.prompt), h('p', {style: 'margin-top:12px'}, h('b', {}, 'You wrote: '), r.answer), h('div', {class: 'ans'}, it.answer)),
+      h('div', {class: 'actions'}, b('Right', 1), b('Partly', 0.5), b('Wrong', 0)));
+  };
+  step(0);
+}
+function showResults(results) {
+  const tot = results.reduce((s, r) => s + r.score, 0);
+  const list = h('div', {class: 'res'});
+  for (const r of results) { const it = items[r.id]; list.append(h('span', {class: r.score === 1 ? 'good' : r.score ? '' : 'bad'}, r.score === 1 ? '✓' : r.score ? '½' : '✗'), h('span', {}, it.prompt + ': ', h('b', {}, it.type === 'word' ? (it.stressed || it.answer) : it.answer), r.why ? h('small', {style: 'display:block;color:var(--soft)'}, r.why) : null)); }
+  page(backBtn(), h('h1', {}, tot + ' / ' + results.length), h('p', {class: 'sub'}, 'Your score. Look over the answers, then carry on.'), list, h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: home}}, 'Back to today')));
+}
+
+// ---------- French ----------
+const IV = [1, 3, 7, 14, 30];
+function frenchTask() {
+  const d = dayNum(), due = french.filter(c => c.due <= today());
+  const review = k => {
+    if (k >= due.length) return write();
+    const c = due[k], inp = h('input', {placeholder: 'Write it correctly', autocomplete: 'off', spellcheck: 'false'});
+    const zone = h('div');
+    const check = async () => {
+      const ok = normFr(inp.value) === normFr(c.right);
+      c.box = ok ? Math.min(c.box + 1, IV.length - 1) : 0; c.due = addDays(today(), ok ? IV[c.box] : 1); c.reviews = (c.reviews || 0) + 1; c.lastOk = ok;
+      zone.replaceChildren(h('p', {class: ok ? 'good' : 'bad'}, ok ? 'Correct' : 'The right form:'), h('div', {class: 'ans'}, c.right), c.note ? h('p', {class: 'sub'}, c.note) : null, h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: () => review(k + 1)}}, 'Next')));
+      save('french/' + c.id, c).catch(() => {});
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+    page(backBtn(), h('p', {class: 'sub'}, 'Your past mistakes · ' + (k + 1) + ' of ' + due.length), h('div', {class: 'card'}, h('span', {class: 'tag'}, 'Fix it'), h('div', {class: 'big'}, c.wrong), c.sentence ? h('p', {class: 'sub', style: 'margin-top:8px'}, '“' + c.sentence + '”') : null, h('div', {style: 'margin-top:14px'}, inp), zone),
+      h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: check}}, 'Check')));
+    inp.focus();
+  };
+  const write = () => {
+    const ta = h('textarea', {id: 'fr', lang: 'fr', placeholder: 'Aujourd’hui, je…'}), out = h('div');
+    const go = h('button', {class: 'btn', on: {click: async () => {
+      const text = ta.value.trim(); if (text.length < 15) return out.replaceChildren(h('p', {class: 'bad'}, 'Write a bit more first.'));
+      if (!sample) return out.replaceChildren(h('p', {class: 'bad'}, 'Add your Claude API key in Settings first.'));
+      go.disabled = true; out.replaceChildren(h('p', {class: 'sub'}, 'Claude is correcting your French…'));
+      try {
+        const r = await sample.json('You are a French tutor. The learner is a native Spanish speaker, fluent in English, with upper-intermediate French: fluent but makes many errors. Correct the text below into natural, correct French. List each real error (grammar, agreement, gender, tense, mood, prepositions, word choice, spelling); ignore pure style. For each give "wrong": the smallest fragment containing the error exactly as written, "right": its correction, "note": a one-line explanation in English (mention Spanish interference if that is the cause). At most 6 errors. Reply with only JSON: {"corrected":"...","errors":[{"wrong":"...","right":"...","note":"..."}]}\n\nText:\n"""' + text.slice(0, 2000) + '"""');
+        const errs = (Array.isArray(r?.errors) ? r.errors : []).filter(e => e && e.wrong && e.right).slice(0, 6);
+        for (const e of errs) { const ref = db.collection('french').doc(); const c = {id: ref.id, wrong: String(e.wrong), right: String(e.right), note: String(e.note || ''), sentence: text.slice(0, 300), box: 0, due: addDays(today(), 1), created: today(), reviews: 0}; french.push(c); await save('french/' + c.id, c); }
+        day(d).french = {at: new Date().toISOString(), text, corrected: String(r?.corrected || ''), errors: errs.length, reviewed: due.length};
+        await saveDay(d);
+        out.replaceChildren(h('h2', {}, errs.length ? errs.length + ' thing' + (errs.length > 1 ? 's' : '') + ' to fix' : 'No mistakes found'), h('div', {class: 'card'}, h('div', {lang: 'fr'}, String(r?.corrected || ''))),
+          ...errs.map(e => h('p', {}, h('span', {class: 'bad'}, String(e.wrong)), ' → ', h('span', {class: 'good'}, String(e.right)), h('small', {style: 'display:block;color:var(--soft)'}, String(e.note || '')))),
+          h('p', {class: 'sub'}, 'These come back as review cards from tomorrow.'), h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: home}}, 'Back to today')));
+      } catch (e) { go.disabled = false; out.replaceChildren(h('p', {class: 'bad'}, errText(e))); }
+    }}}, 'Correct my French');
+    page(backBtn(), h('h1', {}, 'French'), h('p', {class: 'sub'}, 'Write three sentences about your day, in French. Don’t look anything up.'), h('label', {for: 'fr'}, 'Your sentences'), ta, h('div', {class: 'actions'}, go), out);
+  };
+  if (due.length) page(backBtn(), h('h1', {}, 'French'), h('p', {class: 'sub'}, due.length + ' past mistake' + (due.length > 1 ? 's' : '') + ' to review first, then today’s sentences.'), h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: () => review(0)}}, 'Start')));
+  else write();
+}
+
+// ---------- alertness ----------
+function alertness() {
+  const d = dayNum(), s = cfg.schedule[Math.min(d, TOTAL)];
+  if (day(d).alert) { const a = day(d).alert; return page(backBtn(), h('h1', {}, 'Alertness'), h('p', {class: 'sub'}, 'Done today at ' + a.at.slice(11, 16) + '.'), h('div', {class: 'res'}, h('b', {}, Math.round(a.pvt.median ?? 0) + ' ms'), h('span', {}, 'typical reaction time'), h('b', {}, a.pvt.lapses), h('span', {}, 'slow reactions (over 355 ms)'), h('b', {}, a.sdmt.correct), h('span', {}, 'symbols matched in 60 s'))); }
+  page(backBtn(), h('h1', {}, 'Alertness check'), h('p', {class: 'sub'}, 'Two short games. Today’s planned window: ' + WIN[s.win] + '.'),
+    h('div', {class: 'card'}, h('p', {}, h('b', {}, '1. Reaction (2 min). '), 'Tap the box the moment numbers appear. Don’t tap early.'), h('p', {}, h('b', {}, '2. Symbols (1 min). '), 'Tap the number that matches each symbol, as fast as you can.')),
+    h('p', {}, 'Sit somewhere quiet and keep your phone in the same hand each time.'),
+    h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: () => runPvt(d)}}, 'Start')));
+}
+function runPvt(d) {
+  const box = h('div', {class: 'pvt', role: 'button', 'aria-label': 'Reaction box'}, ''), info = h('p', {class: 'sub'}, 'Wait for the numbers…');
+  page(h('h1', {}, 'Reaction'), info, box);
+  const DUR = 120000, t0 = performance.now(); let state = 'wait', shown = 0, timer = 0, raf = 0, miss = 0; const rts = []; let fs = 0;
+  const schedule = () => { if (performance.now() - t0 > DUR) return finish(); timer = setTimeout(go, 2000 + Math.random() * 8000); };
+  const go = () => { state = 'go'; shown = performance.now(); const loop = () => { if (state !== 'go') return; const ms = performance.now() - shown; box.textContent = Math.floor(ms); if (ms > 10000) { state = 'wait'; rts.push(10000); box.textContent = ''; schedule(); return; } raf = requestAnimationFrame(loop); }; loop(); };
+  box.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (state === 'go') { const rt = performance.now() - shown; state = 'wait'; cancelAnimationFrame(raf); rts.push(rt); box.textContent = Math.round(rt); setTimeout(() => { if (state === 'wait') box.textContent = ''; }, 600); schedule(); }
+    else if (state === 'wait') { fs++; info.textContent = 'Too early! Wait for the numbers.'; setTimeout(() => { info.textContent = 'Wait for the numbers…'; }, 900); }
+  });
+  const finish = () => { state = 'done'; clearTimeout(timer); const v = rts.filter(x => x >= 100); runSdmt(d, {n: rts.length, median: median(v), mean: mean(v), lapses: rts.filter(x => x >= 355).length, falseStarts: fs + rts.filter(x => x < 100).length, rts: rts.map(Math.round)}); };
+  schedule();
+}
+function runSdmt(d, pvt) {
+  const SYM = ['▲', '▼', '◆', '●', '■', '★', '✚', '◐', '☾'];
+  const map = [...SYM].sort(() => Math.random() - .5); // map[i] = symbol for digit i+1
+  let cur = -1, correct = 0, wrong = 0, ended = false;
+  const sym = h('div', {class: 'sym', 'aria-live': 'polite'}), info = h('p', {class: 'sub'}, '60 seconds');
+  const key = h('div', {class: 'keyrow'}, map.map((s, i) => h('div', {}, s, h('b', {}, i + 1))));
+  const next = () => { let n; do n = Math.floor(Math.random() * 9); while (n === cur); cur = n; sym.textContent = map[n]; };
+  const padEl = h('div', {class: 'pad'}, Array.from({length: 9}, (_, i) => h('button', {type: 'button', on: {click: () => { if (ended) return; if (i === cur) correct++; else wrong++; next(); }}}, i + 1)));
+  page(h('h1', {}, 'Symbols'), info, key, sym, padEl);
+  next(); const t0 = Date.now();
+  const iv = setInterval(async () => {
+    const left = 60 - Math.floor((Date.now() - t0) / 1000); info.textContent = left + ' seconds';
+    if (left <= 0) {
+      clearInterval(iv); ended = true;
+      const now = new Date(); day(d).alert = {at: now.toISOString(), hour: now.getHours() + now.getMinutes() / 60, window: winOf(now.getHours()), planned: cfg.schedule[Math.min(d, TOTAL)].win, pvt, sdmt: {correct, wrong}};
+      try { await saveDay(d); alertness(); } catch {}
+    }
+  }, 250);
+}
+
+// ---------- results ----------
+function stats() {
+  const rows = [];
+  for (const dd of Object.values(days)) for (const r of dd.recall?.results || []) {
+    const li = days[r.learnedDay]?.learn?.items.find(i => i.id === r.id);
+    if (!li || li.knew || !items[r.id] || r.score == null) continue;
+    rows.push({...r, type: items[r.id].type, exp: r.learnedDay > RUNIN, sleep: cfg.schedule[r.learnedDay]?.sleep});
+  }
+  const ex = rows.filter(r => r.exp);
+  const cellOf = (f) => { const v = ex.filter(f).map(r => r.score); return v.length ? pct(mean(v)) + ' (' + v.length + ')' : '–'; };
+  const tbl = (head, body) => h('div', {class: 'scroll'}, h('table', {}, h('thead', {}, h('tr', {}, head.map((x, i) => h('th', {class: i ? 'num' : ''}, x)))), h('tbody', {}, body.map(r => h('tr', {}, r.map((x, i) => h('td', {class: i ? 'num' : ''}, x)))))));
+  const tech = tbl(['Technique', 'Words', 'Ideas', '1 week later'], ['A', 'B', 'C'].map(t => [TECH[t], cellOf(r => r.tech === t && r.kind === '24h' && r.type === 'word'), cellOf(r => r.tech === t && r.kind === '24h' && r.type === 'idea'), cellOf(r => r.tech === t && r.kind === '7d')]));
+  const sl = tbl(['Night before learning', 'Next-day recall'], [['Protected sleep', cellOf(r => r.kind === '24h' && r.sleep === 'P')], ['Normal sleep', cellOf(r => r.kind === '24h' && r.sleep === 'N')]]);
+  const al = Object.values(days).filter(x => x.alert);
+  const alt = tbl(['Time of day', 'Reaction (ms)', 'Symbols / min', 'Checks'], ['morning', 'afternoon', 'evening'].map(w => { const a = al.filter(x => x.alert.window === w); const m = median(a.map(x => x.alert.pvt.median).filter(v => v != null)); const sd = mean(a.map(x => x.alert.sdmt.correct)); return [w[0].toUpperCase() + w.slice(1), m == null ? '–' : Math.round(m), sd == null ? '–' : Math.round(sd), a.length]; }));
+  let pTot = 0, aTot = 0, n = 0;
+  for (const [ld, dd] of Object.entries(days)) { if (!dd.learn?.predict || Number(ld) <= RUNIN) continue; const got = ex.filter(r => r.learnedDay === Number(ld) && r.kind === '24h'); if (!got.length) continue; const cnt = dd.learn.items.length; pTot += Object.values(dd.learn.predict).reduce((s, x) => s + x, 0) / cnt; aTot += got.reduce((s, r) => s + r.score, 0) / got.length; n++; }
+  page(backBtn(), h('h1', {}, 'Results so far'), h('p', {class: 'sub'}, 'Experiment days only (from day 7). Percentages are recall; the number in brackets is how many cards. Early numbers jump around, so wait for the full month before reading much into them.'),
+    h('h2', {}, 'Which technique sticks'), tech,
+    h('h2', {}, 'Sleep'), sl,
+    h('h2', {}, 'Alertness by time of day'), alt,
+    h('h2', {}, 'You vs. your predictions'), h('p', {}, n ? 'You predicted remembering ' + pct(pTot / n) + ' and actually remembered ' + pct(aTot / n) + ' (over ' + n + ' days).' : 'Not enough days yet.'),
+    h('p', {}, 'At the start you rated your memory ' + cfg.selfRating + '/10 and expected “' + TECH[cfg.belief] + '” to work best.'),
+    h('div', {class: 'note'}, 'For the full report with strengths, weaknesses and your plan: make a backup in Settings, upload the file to a Claude chat and ask for your Brain Lab report.'));
+}
+
+// ---------- storage on this phone ----------
+const LS = 'brainlab:';
+const lsGet = k => { try { const v = localStorage.getItem(k); return v == null ? undefined : JSON.parse(v); } catch { return undefined; } };
+const store = {
+  get: p => lsGet(LS + p),
+  set: (p, v) => { try { localStorage.setItem(LS + p, JSON.stringify(v)); } catch { throw {code: 'storage_full'}; } },
+  keys: () => { try { return Object.keys(localStorage).filter(k => k.startsWith(LS)).map(k => k.slice(LS.length)); } catch { return []; } }
+};
+const snap = (id, v) => ({id, exists: v !== undefined, data: () => v});
+const docRef = p => ({id: p.split('/').pop(), get: async () => snap(p.split('/').pop(), store.get(p)), set: async v => store.set(p, v)});
+const collRef = c => ({
+  limit() { return this; },
+  get: async () => ({docs: store.keys().filter(k => k.startsWith(c + '/') && !k.slice(c.length + 1).includes('/')).map(k => snap(k.split('/').pop(), store.get(k)))}),
+  doc: id => docRef(c + '/' + (id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7)))
+});
+
+// ---------- Claude, via the API key on this phone ----------
+const keyGet = () => { try { return localStorage.getItem('brainlab-key') || ''; } catch { return ''; } };
+async function ask(prompt) {
+  const key = keyGet(); if (!key) throw {code: 'no_key'};
+  let r;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'anthropic-beta': 'server-side-fallback-2026-07-01'},
+      body: JSON.stringify({model: 'claude-opus-5-5', max_tokens: 4000, output_config: {effort: 'low'}, fallbacks: 'default', messages: [{role: 'user', content: prompt}]})});
+  } catch { throw {code: 'offline'}; }
+  if (r.status === 401 || r.status === 403) throw {code: 'bad_key'};
+  if (r.status === 429) throw {code: 'rate_limited'};
+  if (!r.ok) { const e = await r.json().catch(() => null); throw {code: /credit|billing/i.test(e?.error?.message || '') ? 'no_credit' : 'upstream_error'}; }
+  const m = await r.json();
+  if (m.stop_reason === 'refusal') throw {code: 'refused'};
+  return (m.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+}
+async function askJson(prompt) {
+  const t = await ask(prompt), a = t.search(/[\[{]/), b = Math.max(t.lastIndexOf(']'), t.lastIndexOf('}'));
+  try { return JSON.parse(t.slice(a, b + 1)); } catch { throw {code: 'invalid_json'}; }
+}
+const errText = e => ({offline: 'No internet connection. Try again when you’re online.', bad_key: 'Your API key was refused. Check it in Settings.', no_credit: 'Your API credit has run out. Top up at platform.claude.com.', rate_limited: 'Claude is busy. Try again in a minute.', no_key: 'Add your Claude API key in Settings first.'})[e?.code] || 'That didn’t work this time. Try again.';
+const refreshSample = () => { sample = keyGet() ? {json: askJson} : null; };
+
+// ---------- settings & backup ----------
+const backupDue = () => { const t = lsGet('brainlab-lastbackup'); return cfg && dayNum() >= 7 && (!t || Date.now() - t > 7 * 864e5); };
+function backupData() { const out = {}; for (const k of store.keys()) out[k] = store.get(k); return {app: 'brainlab', version: 1, exportedAt: new Date().toISOString(), data: out}; }
+async function exportBackup(msg) {
+  const name = 'brainlab-backup-' + today() + '.json', blob = new Blob([JSON.stringify(backupData())], {type: 'application/json'});
+  const file = new File([blob], name, {type: 'application/json'});
+  try {
+    if (navigator.canShare?.({files: [file]})) await navigator.share({files: [file], title: name});
+    else { const a = h('a', {href: URL.createObjectURL(blob), download: name}); document.body.append(a); a.click(); a.remove(); }
+    try { localStorage.setItem('brainlab-lastbackup', JSON.stringify(Date.now())); } catch {}
+    msg.textContent = 'Backup ready: save it to Files or send it to yourself.';
+  } catch (e) { if (e?.name !== 'AbortError') msg.textContent = 'Couldn’t create the backup.'; }
+}
+function settings() {
+  const key = h('input', {type: 'password', id: 'key', placeholder: 'sk-ant-…', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: keyGet()});
+  const kmsg = h('p', {class: 'sub', role: 'status'}), bmsg = h('p', {class: 'sub', role: 'status'});
+  const saveKey = async () => {
+    const v = key.value.trim();
+    try { v ? localStorage.setItem('brainlab-key', v) : localStorage.removeItem('brainlab-key'); } catch { return kmsg.textContent = 'Couldn’t save the key.'; }
+    refreshSample(); if (!v) return kmsg.textContent = 'Key removed.';
+    kmsg.textContent = 'Saved. Checking it works…';
+    try { await ask('Reply with the single word OK.'); kmsg.textContent = 'Saved and working.'; } catch (e) { kmsg.textContent = errText(e); }
+  };
+  const restore = h('input', {type: 'file', accept: 'application/json,.json', id: 'restore', on: {change: async e => {
+    try {
+      const j = JSON.parse(await e.target.files[0].text()); if (j?.app !== 'brainlab' || typeof j.data !== 'object') throw 0;
+      for (const k of store.keys()) localStorage.removeItem(LS + k);
+      for (const [k, v] of Object.entries(j.data)) store.set(k, v);
+      location.reload();
+    } catch { bmsg.textContent = 'That file isn’t a Brain Lab backup.'; }
+  }}});
+  const last = lsGet('brainlab-lastbackup');
+  page(backBtn(), h('h1', {}, 'Settings'),
+    h('h2', {}, 'Claude API key'), h('p', {class: 'sub'}, 'Used to mark concept answers and correct your French. It stays on this phone only.'),
+    key, h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: saveKey}}, 'Save key')), kmsg,
+    h('h2', {}, 'Backup'), h('p', {class: 'sub'}, 'Your data lives on this phone. Back it up once a week, and upload the file to Claude for your weekly check-in and final report.' + (last ? ' Last backup: ' + new Date(last).toLocaleDateString() + '.' : '')),
+    h('div', {class: 'actions'}, h('button', {class: 'btn', on: {click: () => exportBackup(bmsg)}}, 'Back up my data')),
+    h('label', {for: 'restore'}, 'Restore from a backup file'), restore, bmsg);
+}
+
+// ---------- boot ----------
+async function boot() {
+  db = {doc: docRef, collection: collRef};
+  refreshSample();
+  navigator.storage?.persist?.().catch(() => {});
+  try {
+    const r = await fetch('items.json', {cache: 'no-cache'}); if (!r.ok) throw 0;
+    for (const it of await r.json()) items[it.id] = it;
+  } catch {}
+  const c = store.get('app/config'); cfg = c || null;
+  for (const k of store.keys()) { if (k.startsWith('days/')) { const v = store.get(k); days[v.day] = v; } else if (k.startsWith('french/')) french.push({...store.get(k), id: k.slice(7)}); }
+  home();
+}
+boot();
+}
+</script>
+</body>
+</html>
